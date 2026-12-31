@@ -167,6 +167,10 @@ Die Bilder zeigen den echten Code der Oberfläche in dieser Testumgebung. Messwe
 | Entwicklung | [Kompilieren und testen](docs/BUILD.md) |
 | Original | [README von hekate](docs/README_HEKATE.md) |
 
+## Selbst kompilieren
+
+Siehe [Kompilieren und testen](docs/BUILD.md).
+
 ## Haftungsausschluss
 
 DMC Hekate ist ein unabhängiges Hobbyprojekt und gehört weder zu Nintendo noch zum hekate-Projekt. Alle Marken gehören ihren Inhabern. Es enthält keine Spiele, keine Schlüssel und keine DLC-Inhalte. DMC Hekate steht wie hekate unter der [GPLv2](LICENSE), siehe auch [Komponenten von Dritten](THIRD_PARTY.md). Nutzung auf eigene Gefahr.

@@ -143,6 +143,10 @@ These guides are in German.
 | Development | [Build guide](docs/BUILD.md) |
 | Original | [README of hekate](docs/README_HEKATE.md) (English) |
 
+## Building from source
+
+See the [build guide](docs/BUILD.md) (German).
+
 ## Disclaimer
 
 DMC Hekate is an independent hobby project and is not affiliated with Nintendo or the hekate project. All trademarks belong to their respective owners. It contains no games, keys or DLC. Like hekate, it is licensed under the [GPLv2](LICENSE). See also [third-party components](THIRD_PARTY.md). Use at your own risk.
