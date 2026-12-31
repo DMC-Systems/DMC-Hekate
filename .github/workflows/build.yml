@@ -30,6 +30,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           api=https://api.github.com/repos/$GITHUB_REPOSITORY/releases
+          # Nothing to do if the release was already published by hand.
+          if curl -fsS -o /dev/null -H "Authorization: Bearer $GH_TOKEN" "$api/tags/$GITHUB_REF_NAME"; then exit 0; fi
           id=$(curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" "$api" \
             -d "{\"tag_name\":\"$GITHUB_REF_NAME\",\"name\":\"DMC Hekate $GITHUB_REF_NAME\",\"draft\":true}" | sed -n 's/^  "id": \([0-9]*\).*/\1/p')
           for f in release/*.zip release/SHA256SUMS.txt; do
