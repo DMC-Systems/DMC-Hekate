@@ -576,10 +576,26 @@ out:
 }
 
 #define NYX_VER_OFF 0x9C
+#define NYX_FILE_MAGIC 0x43544347 // GCTC.
 
 static void _nyx_load_run()
 {
-	u8 *nyx = sd_file_read("bootloader/sys/nyx.bin", NULL);
+	// DMC interface first, unless VOL+ is held. The original Nyx is the fallback.
+	bool is_dmc = false;
+	u8 *nyx = NULL;
+	if (btn_read_vol() != BTN_VOL_UP)
+	{
+		u32 size = 0;
+		nyx = sd_file_read("bootloader/dmc/nyx.bin", &size);
+		if (nyx && (size < 0x1000 || *(u32 *)(nyx + NYX_VER_OFF - 4) != NYX_FILE_MAGIC))
+		{
+			free(nyx);
+			nyx = NULL;
+		}
+		is_dmc = nyx != NULL;
+	}
+	if (!nyx)
+		nyx = sd_file_read("bootloader/sys/nyx.bin", NULL);
 	if (!nyx)
 		return;
 
@@ -591,7 +607,7 @@ static void _nyx_load_run()
 	// Check if Nyx version is old.
 	u32 expected_nyx_ver = ((NYX_VER_MJ + '0') << 24) | ((NYX_VER_MN + '0') << 16) | ((NYX_VER_HF + '0') << 8);
 	u32 nyx_ver = byte_swap_32(*(u32 *)(nyx + NYX_VER_OFF)) & 0xFFFFFF00;
-	if (nyx_ver < expected_nyx_ver)
+	if (!is_dmc && nyx_ver < expected_nyx_ver)
 	{
 		h_cfg.errors |= ERR_SYSOLD_NYX;
 
@@ -618,7 +634,8 @@ static void _nyx_load_run()
 	}
 
 	// Set hekate version used to boot Nyx.
-	nyx_str->version = ipl_ver.version - 0x303030; // Convert ASCII to numbers.
+	// The chainload version is only meant for the update check.
+	nyx_str->version = DMC_BASE_MJ | (DMC_BASE_MN << 8) | (DMC_BASE_HF << 16);
 
 	// Set [new] info validation magic.
 	nyx_str->info.magic    = NYX_NEW_INFO;
@@ -1426,7 +1443,7 @@ ment_t ment_top[] = {
 	MDEF_END()
 };
 
-menu_t menu_top = { ment_top, "hekate v6.5.6", 0, 0 };
+menu_t menu_top = { ment_top, "DMC Hekate " DMC_VERSION, 0, 0 };
 
 extern void pivot_stack(u32 stack_top);
 

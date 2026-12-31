@@ -61,6 +61,10 @@ OBJS += diskio ff ffunicode ffsystem \
 		lv_page lv_roller lv_slider lv_sw lv_tabview lv_ta lv_win lv_log lv_imgbtn \
 		lv_theme lv_theme_hekate
 
+# DMC Hekate.
+OBJS += dmc_ui dmc_fs dmc_home dmc_launch dmc_settings dmc_mods dmc_backup dmc_update \
+		dmc_tvos dmc_recovery dmc_files dmc_system dmc_assets dmc_assets_data
+
 OBJS := $(addsuffix .o, $(OBJS))
 OBJS := $(addprefix $(BUILDDIR)/, $(OBJS))
 
@@ -71,6 +75,11 @@ FFCFG_INC := '"../nyx/$(SOURCEDIR)/libs/fatfs/ffconf.h"'
 
 CUSTOMDEFINES := -DNYX_LOAD_ADDR=$(NYX_LOAD_ADDR) -DNYX_MAGIC=$(NYX_MAGIC)
 CUSTOMDEFINES += -DNYX_VER_MJ=$(NYXVERSION_MAJOR) -DNYX_VER_MN=$(NYXVERSION_MINOR) -DNYX_VER_HF=$(NYXVERSION_HOTFX) -DNYX_VER_RL=$(NYXVERSION_REL)
+
+# DMC Hekate.
+CUSTOMDEFINES += -DDMC_VERSION='"$(DMCVERSION)"'
+CUSTOMDEFINES += -DDMC_BASE_MJ=$(BASEVERSION_MAJOR) -DDMC_BASE_MN=$(BASEVERSION_MINOR) -DDMC_BASE_HF=$(BASEVERSION_HOTFX)
+CUSTOMDEFINES += -DDMC_BL_MAGIC=0x43544349
 
 # BDK defines.
 CUSTOMDEFINES += -DBDK_MINERVA_CFG_FROM_RAM -DBDK_HW_EXTRA_DEINIT -DBDK_SDMMC_EXTRA_PRINT
@@ -137,6 +146,9 @@ $(BUILDDIR)/%.o: %.S $(TRACK_CFLAGS) | $(BUILDDIR)
 $(BUILDDIR):
 	@mkdir -p "$(BUILDDIR)"
 	@mkdir -p "$(OUTPUTDIR)"
+
+# Texts of the DMC pages are UTF-8 in the source and CP850 in the binary, like FatFs and the fonts.
+$(BUILDDIR)/dmc_%.o: CFLAGS += -fexec-charset=CP850
 
 # Non objects change detectors.
 $(TRACK_CFLAGS): $(BUILDDIR)

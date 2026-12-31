@@ -29,6 +29,7 @@
 
 #include "frontend/fe_emmc_tools.h"
 #include "frontend/gui.h"
+#include "dmc/dmc.h"
 
 nyx_config n_cfg;
 hekate_config h_cfg;
@@ -109,20 +110,11 @@ static void _reloc_append(u32 payload_dst, u32 payload_src, u32 payload_size)
 	relocator->ep    = payload_dst;
 }
 
-lv_res_t launch_payload(lv_obj_t *list)
+// Only returns if the payload could not be launched.
+void nyx_launch_payload_path(const char *path, bool is_bootloader)
 {
-	const char *filename = lv_list_get_btn_text(list);
-
-	if (!filename || !filename[0])
-		goto out;
-
-	char path[128];
-
-	strcpy(path,"bootloader/payloads/");
-	strcat(path, filename);
-
 	if (sd_mount())
-		goto out;
+		return;
 
 	// Read payload.
 	u32 size = 0;
@@ -142,6 +134,25 @@ lv_res_t launch_payload(lv_obj_t *list)
 		goto out;
 	}
 
+	if (is_bootloader)
+	{
+		ipl_ver_meta_t *meta = (ipl_ver_meta_t *)(buf + PATCHED_RELOC_SZ + sizeof(boot_cfg_t));
+		if (size < 0x1000 || meta->magic != DMC_BL_MAGIC)
+		{
+			EPRINTF("Not a hekate payload!");
+
+			goto out;
+		}
+
+		// Show the menu instead of starting the autoboot entry.
+		boot_cfg_t *cfg = (boot_cfg_t *)(buf + PATCHED_RELOC_SZ);
+		memset(cfg, 0, sizeof(boot_cfg_t));
+		cfg->boot_cfg = BOOT_CFG_AUTOBOOT_EN;
+
+		// Same flag as set by the first stage on chainload. Skips update.bin for this start.
+		EMC(EMC_SCRATCH0) |= EMC_HEKA_UPD;
+	}
+
 	sd_end();
 
 	// Copy the payload to our chosen address.
@@ -157,7 +168,23 @@ lv_res_t launch_payload(lv_obj_t *list)
 	(*payload_ptr)();
 
 out:
+	free(buf);
 	sd_unmount();
+}
+
+lv_res_t launch_payload(lv_obj_t *list)
+{
+	const char *filename = lv_list_get_btn_text(list);
+
+	if (!filename || !filename[0])
+		return LV_RES_OK;
+
+	char path[320];
+
+	strcpy(path,"bootloader/payloads/");
+	strcat(path, filename);
+
+	nyx_launch_payload_path(path, false);
 
 	return LV_RES_OK;
 }
@@ -212,7 +239,9 @@ static void _load_saved_configuration()
 	ini_free(&ini_sections);
 
 skip_main_cfg_parse:
-	if (ini_parse(&ini_nyx_sections, "bootloader/nyx.ini", false))
+	// Take over the settings of the original Nyx once, except its colors.
+	bool import = f_stat(DMC_NYX_INI, NULL) != FR_OK;
+	if (ini_parse(&ini_nyx_sections, import ? "bootloader/nyx.ini" : DMC_NYX_INI, false))
 		return;
 
 	// Load Nyx configuration.
@@ -224,6 +253,8 @@ skip_main_cfg_parse:
 			bool time_old_raw = false;
 			LIST_FOREACH_ENTRY(ini_kv_t, kv, &ini_sec->kvs, link)
 			{
+				if (import && !strncmp("theme", kv->key, 5))
+					continue;
 				if      (!strcmp("themebg",      kv->key))
 					n_cfg.theme_bg       = strtol(kv->val, NULL, 16);
 				else if (!strcmp("themecolor",   kv->key))
@@ -276,7 +307,9 @@ static int nyx_load_resources()
 	FIL fp;
 	int res;
 
-	res = f_open(&fp, "bootloader/sys/res.pak", FA_READ);
+	res = f_open(&fp, DMC_RES_PATH, FA_READ);
+	if (res)
+		res = f_open(&fp, "bootloader/sys/res.pak", FA_READ);
 	if (res)
 		return res;
 

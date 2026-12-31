@@ -19,6 +19,7 @@
 #include <bdk.h>
 
 #include "gui.h"
+#include "gui_emmc_tools.h"
 #include "gui_emummc_tools.h"
 #include "gui_tools.h"
 #include "gui_info.h"
@@ -29,6 +30,7 @@
 
 #include "../config.h"
 #include <libs/fatfs/ff.h>
+#include "../dmc/dmc.h"
 
 extern volatile boot_cfg_t *b_cfg;
 extern volatile nyx_storage_t *nyx_str;
@@ -82,6 +84,12 @@ typedef struct _jc_lv_driver_t
 } jc_lv_driver_t;
 
 static jc_lv_driver_t jc_drv_ctx;
+
+void nyx_check_ini_changes();
+
+// DMC Hekate: original interface, shown on demand.
+static lv_obj_t *classic_objs[4];
+static bool nav_focus = false;
 
 gui_status_bar_ctx status_bar;
 
@@ -374,11 +382,54 @@ static bool _fts_touch_read(lv_indev_data_t *data)
 
 	// Decide touch enable.
 	if (touchpad.touch)
+	{
 		data->state = LV_INDEV_STATE_PR;
+		if (nav_focus)
+		{
+			nav_focus = false;
+			dmc_nav_hide();
+		}
+	}
 	else
 		data->state = LV_INDEV_STATE_REL;
 
 	return false; // No buffering so no more data read.
+}
+
+// D-pad: jump from button to button, repeat while held.
+static void _jc_dpad_nav(jc_gamepad_rpt_t *jc_pad)
+{
+	static u32 next_time = 0;
+	static bool held = false;
+
+	if (nav_focus && !dmc_nav_active())
+		nav_focus = false;
+
+	int dx = (int)jc_pad->right - (int)jc_pad->left;
+	int dy = (int)jc_pad->down  - (int)jc_pad->up;
+	if (dx)
+		dy = 0;
+
+	if (!dx && !dy)
+	{
+		held = false;
+		return;
+	}
+
+	u32 now = get_tmr_ms();
+	if (held && (s32)(now - next_time) < 0)
+		return;
+	next_time = now + (held ? 130 : 400);
+	held = true;
+
+	if (dmc_nav(dx, dy, &jc_drv_ctx.pos_x, &jc_drv_ctx.pos_y))
+	{
+		// The frame shows the position, not the cursor.
+		jc_drv_ctx.pos_last_x = jc_drv_ctx.pos_x;
+		jc_drv_ctx.pos_last_y = jc_drv_ctx.pos_y;
+		jc_drv_ctx.cursor_timeout = now - 5000; // Hide it now.
+		nav_focus = true;
+	}
 }
 
 static bool _jc_virt_mouse_read(lv_indev_data_t *data)
@@ -566,6 +617,8 @@ console:
 		}
 	}
 
+	_jc_dpad_nav(jc_pad);
+
 	// Ensure value inside screen limits.
 	if (jc_drv_ctx.pos_x < 0)
 		jc_drv_ctx.pos_x = 0;
@@ -589,6 +642,8 @@ console:
 
 		jc_drv_ctx.cursor_hidden = false;
 		jc_drv_ctx.cursor_timeout = get_tmr_ms();
+		nav_focus = false;
+		dmc_nav_hide();
 		lv_indev_set_cursor(jc_drv_ctx.indev_jc, jc_drv_ctx.cursor);
 
 		// Un hide cursor.
@@ -608,16 +663,23 @@ console:
 				jc_drv_ctx.cursor_hidden = true;
 			}
 		}
-		else
+		else if (!nav_focus || !dmc_nav_active())
 			data->state = LV_INDEV_STATE_REL; // Ensure that no clicks are allowed.
 	}
 
-	if (jc_pad->b && close_btn)
+	static bool b_held = false;
+	if (jc_pad->b && !b_held)
 	{
-		lv_action_t close_btn_action = lv_btn_get_action(close_btn, LV_BTN_ACTION_CLICK);
-		close_btn_action(close_btn);
-		close_btn = NULL;
+		if (close_btn)
+		{
+			lv_action_t close_btn_action = lv_btn_get_action(close_btn, LV_BTN_ACTION_CLICK);
+			close_btn_action(close_btn);
+			close_btn = NULL;
+		}
+		else
+			dmc_ui_back();
 	}
+	b_held = jc_pad->b;
 
 	return false; // No buffering so no more data read.
 }
@@ -917,6 +979,36 @@ static void _launch_hos(u8 autoboot, u8 autoboot_list)
 	(*main_ptr)();
 }
 
+void nyx_launch_entry(u8 idx, u8 list)
+{
+	_launch_hos(idx, list);
+}
+
+void nyx_show_classic(bool show)
+{
+	for (u32 i = 0; i < ARRAY_SIZE(classic_objs); i++)
+		lv_obj_set_hidden(classic_objs[i], !show);
+	dmc_home_show(!show);
+}
+
+static lv_res_t _classic_back_action(lv_obj_t *btn)
+{
+	nyx_show_classic(false);
+	nyx_check_ini_changes();
+
+	return LV_RES_OK;
+}
+
+// The original window finds out what to do by the text of its button.
+void nyx_open_emmc_tool(bool restore)
+{
+	lv_obj_t *btn = lv_btn_create(lv_scr_act(), NULL);
+	lv_obj_t *lbl = lv_label_create(btn, NULL);
+	lv_label_set_static_text(lbl, restore ? "Restore" : SYMBOL_UPLOAD"  Backup eMMC");
+	create_window_backup_restore_tool(btn);
+	lv_obj_del(btn);
+}
+
 void reload_nyx(lv_obj_t *obj, bool force)
 {
 	if (!force)
@@ -924,7 +1016,7 @@ void reload_nyx(lv_obj_t *obj, bool force)
 		sd_mount();
 
 		// Check that Nyx still exists.
-		if (f_stat("bootloader/sys/nyx.bin", NULL))
+		if (f_stat(DMC_NYX_PATH, NULL) && f_stat("bootloader/sys/nyx.bin", NULL))
 		{
 			sd_unmount();
 
@@ -1171,6 +1263,11 @@ static lv_res_t _create_mbox_reboot(lv_obj_t *btn)
 	lv_obj_set_top(mbox, true);
 
 	return LV_RES_OK;
+}
+
+void nyx_open_reboot_dialog()
+{
+	_create_mbox_reboot(NULL);
 }
 
 static lv_res_t _create_mbox_poweroff(lv_obj_t *btn)
@@ -2409,9 +2506,7 @@ static void _nyx_main_menu(lv_theme_t * th)
 
 	// Add all tabs content.
 	char version[32];
-	char rel = (nyx_str->version >> 24) & 0xFF;
-	s_printf(version, "hekate %s%d.%d.%d%c%c",
-			 rel ? "v" : "", nyx_str->version & 0xFF, (nyx_str->version >> 8) & 0xFF, (nyx_str->version >> 16) & 0xFF, rel > 'a' ? rel : 0,
+	s_printf(version, "hekate %d.%d.%d%c", DMC_BASE_MJ, DMC_BASE_MN, DMC_BASE_HF,
 			 (nyx_str->info_ex.rsvd_flags & RSVD_FLAG_DRAM_8GB) ? '*' : 0);
 	lv_obj_t *tab_about = lv_tabview_add_tab(tv, version);
 
@@ -2466,9 +2561,21 @@ static void _nyx_main_menu(lv_theme_t * th)
 
 	lv_obj_set_top(line, true);
 
+	lv_obj_t *line_top = line;
 	line = lv_cont_create(lv_layer_top(), line);
 	lv_obj_set_pos(line, LV_DPI * 3 / 10, 656);
 	lv_obj_set_top(line, true);
+
+	// Everything above is the original interface. Keep it, but start with the DMC home screen.
+	classic_objs[0] = tv;
+	classic_objs[1] = status_bar.bar_bg;
+	classic_objs[2] = line_top;
+	classic_objs[3] = line;
+	dmc_home_create();
+	lv_obj_t *btn_dmc = dmc_button(status_bar.bar_bg, true, NULL, "DMC", 390, 8, 120, _classic_back_action);
+	lv_obj_set_height(btn_dmc, 48);
+	lv_obj_align(lv_obj_get_child(btn_dmc, NULL), NULL, LV_ALIGN_CENTER, 0, 0);
+	nyx_show_classic(false);
 
 	// Option save button.
 	lv_tabview_set_tab_load_action(tv, _show_hide_save_button);

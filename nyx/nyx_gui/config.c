@@ -48,8 +48,8 @@ void set_default_configuration()
 
 void set_nyx_default_configuration()
 {
-	n_cfg.theme_bg       = 0x2D2D2D;
-	n_cfg.theme_color    = 167;
+	n_cfg.theme_bg       = 0x1B1B1B;
+	n_cfg.theme_color    = 353;
 	n_cfg.entries_5_col  = 0;
 	n_cfg.timeoffset     = 0;
 	n_cfg.timedst        = 1;
@@ -89,7 +89,8 @@ int create_config_entry()
 		}
 	}
 
-	if (f_open(&fp, "bootloader/hekate_ipl.ini", FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
+	// Write to a temporary file, so that the old configuration survives any failure.
+	if (f_open(&fp, "bootloader/hekate_ipl.tmp", FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
 		return 1;
 
 	// Add config entry.
@@ -142,7 +143,7 @@ int create_config_entry()
 		// Re-construct existing entries.
 		LIST_FOREACH_ENTRY(ini_sec_t, ini_sec, &ini_sections, link)
 		{
-			if (!strcmp(ini_sec->name, "config"))
+			if (ini_sec->name && !strcmp(ini_sec->name, "config")) // Newlines have no name.
 				continue;
 
 			switch (ini_sec->type)
@@ -179,7 +180,17 @@ int create_config_entry()
 		ini_free(&ini_sections);
 	}
 
-	f_close(&fp);
+	int res = f_error(&fp);
+	if (f_close(&fp) || res)
+	{
+		f_unlink("bootloader/hekate_ipl.tmp");
+
+		return 1;
+	}
+
+	f_unlink("bootloader/hekate_ipl.ini"); // Might not exist.
+	if (f_rename("bootloader/hekate_ipl.tmp", "bootloader/hekate_ipl.ini"))
+		return 1;
 
 	return 0;
 }
@@ -197,7 +208,10 @@ int create_nyx_config_entry(bool force_unmount)
 	// Make sure that bootloader folder exists.
 	f_mkdir("bootloader");
 
-	if (f_open(&fp, "bootloader/nyx.ini", FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
+	// The original nyx.ini stays untouched for the original Nyx.
+	f_mkdir("bootloader/dmc");
+
+	if (f_open(&fp, "bootloader/dmc/nyx.ini", FA_WRITE | FA_CREATE_ALWAYS) != FR_OK)
 		return 1;
 
 	// Add config entry.

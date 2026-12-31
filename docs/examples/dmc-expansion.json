@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "dmc-expansion",
+  "name": "DMC Expansion",
+  "developer": "DMC Systems",
+  "version": "0.0.0",
+  "description": { "de": "Inoffizielle Fan-Mod für Mario Kart 8 Deluxe.", "en": "Unofficial fan mod for Mario Kart 8 Deluxe." },
+  "cover": "https://example.com/cover.png",
+  "screenshots": [],
+  "game": { "name": "Mario Kart 8 Deluxe", "title_id": "0100152000022000", "versions": ["3.0.5"] },
+  "package": {
+    "url": "https://example.com/dmc-expansion.zip",
+    "size": 0,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "root": "contents"
+  },
+  "depends": [],
+  "conflicts": [],
+  "changelog": { "de": "Beispiel", "en": "Example" }
+}
