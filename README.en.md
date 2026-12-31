@@ -26,13 +26,40 @@ If the DMC interface is missing or damaged, the original one starts. Hold **VOL+
 
 The NAND and emuMMC tools are the original, unchanged ones. The original hekate has been proven on real consoles for years, DMC Hekate has not. Downloads, game version detection and save backups are not possible in the bootloader. A homebrew app called DMC Hub is planned for them and does not exist yet.
 
-## Install
+## Installation
 
-1. Back up the `bootloader` folder of your SD card to your PC.
-2. Download `DMC-Hekate-0.1.0.zip` from [Releases](../../releases) and unpack it.
-3. Merge its `bootloader` folder into the one on the SD card and replace existing files. On a Mac, do not replace the whole folder, or you lose your boot entries.
-4. Eject the card and start with your jig and RCM loader as usual.
+The SD card is not formatted and the RCM loader stays as it is.
 
-To go back, restore your backup. Without one, move `bootloader/dmc/hekate_original.bin` to `bootloader/update.bin`.
+**You need** a first generation Switch that boots through RCM, a jig, an RCM loader with hekate (about 4.9 or later), an SD card with FAT32 or exFAT, and `DMC-Hekate-0.1.0.zip` from [Releases](../../releases).
+
+### Copy it to the SD card
+
+1. Copy the `bootloader` folder of the SD card to your PC as a backup. If you have no NAND backup yet, make one with your current hekate.
+2. Unpack the zip and merge its `bootloader` folder into the one at the top level of the SD card. Replace existing files.
+   **Mac:** do not replace the whole folder, or you lose your boot entries. Hold Option while dragging and choose "Merge".
+3. Check that `bootloader/update.bin` is on the card, then eject it.
+
+Boot entries, payloads, Atmosphère, emuMMC, games, Android and your own files are not in the package and stay as they are.
+
+### First start
+
+1. Turn the Switch fully off, insert the card, the jig and the RCM loader, then hold VOL+ and press Power as usual.
+2. hekate appears for a moment, then the DMC Hekate logo and the home screen.
+3. Choose language, brightness and autostart in **Settings**. Your systems are in the **Launch Center**.
+
+Hold VOL+ once hekate appears to get the original interface. Hold VOL- to cancel autostart.
+
+### If something goes wrong
+
+| You see | What helps |
+|---|---|
+| Still the old hekate menu | Check that `bootloader/update.bin` was replaced. A hekate older than about 4.9 does not start it by itself: copy it to `bootloader/payloads/` and start it under **Payloads**. |
+| The original menu although VOL+ is not held | `bootloader/dmc/nyx.bin` is missing or damaged. Copy the `bootloader` folder again. |
+| The interface crashes | Hold VOL+ during boot for the original interface. |
+| Black screen | Hold Power for 12 seconds. Delete `bootloader/update.bin` on the PC, then the hekate of your RCM loader starts again. |
+
+### Update and uninstall
+
+To update, copy the new package the same way. To uninstall, delete the `bootloader` folder and restore your backup. Without a backup, delete `bootloader/update.bin`, move `bootloader/dmc/hekate_original.bin` to `bootloader/` and rename it to `update.bin`. The `dmc/` folder holds your own data, including mods that are switched off.
 
 Licence: [GPLv2](LICENSE), see also [third party licences](docs/THIRD_PARTY.md). The other documents are in German.

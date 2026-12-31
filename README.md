@@ -54,15 +54,64 @@ Wenn du heute vor allem Zuverlässigkeit brauchst, nimm das originale hekate. DM
 
 ## Installation
 
-Du brauchst eine Switch der ersten Generation, die über RCM startet, und einen RCM Loader mit hekate. Die SD-Karte muss FAT32 oder exFAT haben und wird nicht formatiert.
+Die SD-Karte wird nicht formatiert, und der RCM Loader bleibt, wie er ist.
 
-1. Kopiere den Ordner `bootloader` von deiner SD-Karte als Sicherung auf den PC, falls es ihn schon gibt.
-2. Lade `DMC-Hekate-0.1.0.zip` unter [Releases](../../releases) herunter und entpacke es.
-3. Kopiere den Ordner `bootloader` auf die oberste Ebene der SD-Karte. Ordner zusammenführen, vorhandene Dateien ersetzen.
-   **Am Mac:** nicht den ganzen Ordner ersetzen, sonst sind deine Booteinträge weg.
-4. Wirf die Karte sicher aus, stecke sie in die Switch und starte wie gewohnt mit Jig und RCM Loader.
+### Was du brauchst
 
-Booteinträge, Spiele, emuMMC, Android und eigene Dateien sind nicht im Paket und bleiben, wie sie sind. Hilfe bei Problemen und die Deinstallation stehen in [docs/INSTALL.md](docs/INSTALL.md).
+- eine Switch der ersten Generation, die über RCM startet, und einen Jig
+- einen RCM Loader, auf dem hekate ab ungefähr Version 4.9 gespeichert ist
+- eine SD-Karte mit FAT32 oder exFAT
+- `DMC-Hekate-0.1.0.zip` von der Seite [Releases](../../releases)
+
+### Vorher sichern
+
+1. Kopiere den Ordner `bootloader` von der SD-Karte auf den PC, falls es ihn schon gibt. Damit kommst du jederzeit zurück.
+2. Wenn du noch keine NAND-Sicherung hast, mach vorher eine mit deinem jetzigen hekate.
+
+### Auf die SD-Karte kopieren
+
+1. Entpacke `DMC-Hekate-0.1.0.zip`.
+2. Kopiere den Ordner `bootloader` auf die oberste Ebene der SD-Karte.
+   - **Windows:** Ordner zusammenführen und vorhandene Dateien ersetzen.
+   - **Mac:** Nicht den ganzen Ordner ersetzen, sonst sind deine Booteinträge weg. Halte beim Ziehen die Wahltaste gedrückt und wähle "Zusammenführen", oder kopiere die Inhalte der Unterordner einzeln.
+3. Prüfe, ob die Datei `bootloader/update.bin` auf der Karte liegt.
+4. Wirf die Karte sicher aus.
+
+Ersetzt oder neu angelegt werden nur `bootloader/update.bin`, `bootloader/dmc/` und die originalen hekate-Dateien in `bootloader/sys/` und `bootloader/res/`. Booteinträge, Payloads, Atmosphère, emuMMC, Spiele, Android und eigene Dateien sind nicht im Paket und bleiben, wie sie sind.
+
+### Der erste Start
+
+1. Schalte die Switch ganz aus und stecke die Karte hinein.
+2. Setze den Jig ein, stecke den RCM Loader an und starte RCM wie gewohnt: Lauter halten und Power drücken.
+3. Kurz erscheint hekate, dann das Logo von DMC Hekate und danach die Startseite.
+4. Unter **Einstellungen** wählst du Sprache, Helligkeit und Autostart.
+5. Im **Launch Center** stehen deine Systeme. Fehlt Atmosphère, tippe auf **Systeme erkennen**. Ist auf der Karte kein System, bleibt die Liste leer.
+6. Sichere im **Backup Center** einmal deine Konfiguration.
+
+| Taste beim Start | Wirkung |
+|---|---|
+| Lauter halten, sobald hekate erscheint | startet die originale Oberfläche |
+| Leiser halten | bricht den Autostart ab |
+
+### Wenn etwas nicht klappt
+
+| Was du siehst | Was hilft |
+|---|---|
+| Es kommt weiter das alte hekate-Menü | Prüfe, ob `bootloader/update.bin` ersetzt wurde. Ist auf dem RCM Loader ein hekate vor ungefähr 4.9, startet es DMC Hekate nicht von selbst. Kopiere `update.bin` dann nach `bootloader/payloads/` und starte sie im hekate-Menü unter **Payloads**. |
+| Es kommt das originale Menü, obwohl du Lauter nicht hältst | `bootloader/dmc/nyx.bin` fehlt oder ist beschädigt. Kopiere den Ordner `bootloader` noch einmal. |
+| Die Oberfläche stürzt ab | Halte beim Start Lauter gedrückt, dann lädt die originale Oberfläche. |
+| Der Bildschirm bleibt schwarz | Halte Power 12 Sekunden gedrückt. Lösche am PC `bootloader/update.bin`, dann startet wieder das hekate vom RCM Loader. |
+
+### Aktualisieren
+
+Kopiere das neue Paket wie bei der Installation auf die Karte. Oder kopiere den Inhalt des Pakets `...-update.zip` auf die Karte und starte das Update im **Update Center**. Es prüft die Dateien und hebt die alte Version für den Rückweg auf.
+
+### Deinstallieren
+
+- **Mit Sicherung:** Lösche den Ordner `bootloader` auf der SD-Karte und kopiere deine Sicherung zurück. Booteinträge, die du seitdem geändert hast, gehen dabei verloren.
+- **Ohne Sicherung:** Lösche `bootloader/update.bin`. Verschiebe dann `bootloader/dmc/hekate_original.bin` nach `bootloader/` und benenne sie in `update.bin` um. Danach läuft das unveränderte hekate 6.5.6, und `bootloader/dmc/` kann weg.
+
+Eigene Daten von DMC Hekate liegen im Ordner `dmc/`. **Achtung:** In `dmc/mods/` liegen auch Mods, die gerade ausgeschaltet sind.
 
 ## Für Entwickler
 

@@ -44,3 +44,15 @@ Drei Arten von Prüfung:
 ## Geplant
 
 Theme-Auswahl, eigene Startanimationen, Hintergrundbild je System, Sicherung von DMC TV OS, RetroDMC-Updates, DMC Companion für Windows und macOS.
+
+## Erster Test auf der Konsole
+
+Bitte in dieser Reihenfolge und nach jedem Punkt notieren, ob er klappt:
+
+1. Start bis zur DMC-Startseite, Touch und Joy-Con
+2. Launch Center: emuMMC, sysMMC und DMC TV OS starten
+3. Recovery Center: "Startdateien prüfen" und "microSD testen"
+4. Recovery Center: "Originales hekate starten"
+5. Backup Center: "Konfiguration sichern"
+6. Mod Manager: ein Profil wechseln, dann das Spiel starten
+7. Dateimanager: USB-Verbindung zum PC
