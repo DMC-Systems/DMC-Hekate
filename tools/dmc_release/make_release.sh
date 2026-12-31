@@ -26,7 +26,7 @@ cp output/nyx.bin              "$T/sd/bootloader/dmc/nyx.bin"
 cp "$T/orig/bootloader/sys/res.pak" "$T/sd/bootloader/dmc/res.pak"
 cp "$STOCK"                    "$T/sd/bootloader/dmc/hekate_original.bin"
 cp LICENSE                     "$T/sd/bootloader/dmc/LICENSE.txt"
-cp docs/THIRD_PARTY.md         "$T/sd/bootloader/dmc/THIRD_PARTY.txt"
+cp THIRD_PARTY.md              "$T/sd/bootloader/dmc/THIRD_PARTY.txt"
 chmod -R u=rwX,go=rX "$T/sd"
 
 # Offline update for people who have DMC Hekate already.
